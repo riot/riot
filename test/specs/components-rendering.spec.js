@@ -11,6 +11,7 @@ import SimpleRefAttribute from '../components/simple-ref-attribute.riot'
 import CustomTagRefAttribute from '../components/custom-tag-ref-attribute.riot'
 import Issue3051ClassDuplication from '../components/issue-3051-class-duplication.riot'
 
+import { getRootComputedAttributeNames } from '../../src/utils/get-root-computed-attribute-names.js'
 import { expect } from 'chai'
 import { spy } from 'sinon'
 
@@ -79,6 +80,24 @@ describe('components rendering', () => {
     )
 
     component.unmount()
+  })
+
+  it('mounting and unmounting components should not leak memory (https://github.com/riot/riot/issues/3081)', () => {
+    Array.from({ length: 10 }).forEach(() => {
+      const element = document.createElement('issue-2994-class-duplication')
+      const component = riot.component(Issue2994ClassDuplication)(element, {
+        dropdown: false,
+        class: 'custom',
+      })
+
+      expect(element.getAttribute('class').trim()).to.be.equal('btn custom')
+
+      component.unmount()
+    })
+
+    // the helper must not keep a cache of the per-mount template clones
+    // otherwise every unmounted component and its DOM stay reachable forever
+    expect(getRootComputedAttributeNames.cache).to.be.undefined
   })
 
   it('the class attributes should be not be recursively applied in dynamic tags', () => {
